@@ -47,6 +47,8 @@ The shape of the place is in `hall.py`, its surfaces are painted in `skin.py`, a
 
 If you want more of these, a star tells me to keep going.
 
+Building your own walk? [Come show me in the Discord](https://discord.gg/MXBYHMpWk8).
+
 ## Credits
 
 Built by T8 at TerraByte Solutions with Claude. Rays are traced with [Embree](https://github.com/RenderKit/embree) (Apache 2.0). Coastlines on the bronze globe are from [Natural Earth](https://www.naturalearthdata.com) (public domain). Letters are set in Cardo, JetBrains Mono and Inter (all SIL Open Font License).
