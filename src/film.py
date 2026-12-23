@@ -21,12 +21,12 @@ def develop(im,ev=1.,seed=0,haze=.0022,grain=1.):
     return np.clip(p,0,1)
 def save(p,a,q=92): cv2.imwrite(p,(a[...,::-1]*255+.5).astype('u1'),[cv2.IMWRITE_JPEG_QUALITY,q])
 # ---- words on the picture
-WORDS=[(-1.,2.9,'This walk was never filmed.'),(4.8,6.9,'No camera. No building.'),(9.2,11.5,'Every stone is a line of code.'),(14.3,17.45,'Where should the next walk go?')]
+WORDS=[(.16,2.6,'This walk was never filmed.')]
 def plate(text,W,H,y=1168,size=66):                    # white letters on a soft dark breath, inside what every phone shows
     from PIL import Image, ImageDraw, ImageFont
     k=W/1080; f=ImageFont.truetype('/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf',int(size*k)); im=Image.new('L',(W,H)); d=ImageDraw.Draw(im); w=d.textlength(text,font=f); d.text(((W-w)/2,y*k),text,font=f,fill=255,anchor='ls'); t=np.asarray(im,'f4')/255
     b=np.zeros((H,W),'f4'); x0=int((W-w)/2-34*k); x1=int((W+w)/2+34*k); y0=int((y-size*.95)*k); y1=int((y+size*.42)*k); cv2.rectangle(b,(max(x0,0),y0),(min(x1,W),y1),1.,-1); b=np.clip(G(b,26*k)*1.12,0,1); return t,b
-def show(t,a,b): q=lambda x:x*x*(3-2*x); return q(np.clip((t-a)/.22,0,1))*(1-q(np.clip((t-b)/.28,0,1)))
+def show(t,a,b): q=lambda x:x*x*(3-2*x); return q(np.clip((t-a)/.07,0,1))*(1-q(np.clip((t-b)/.28,0,1)))
 def words(p,t,plates):
     for (a,b,_),(ink,back) in zip(WORDS,plates):
         k=show(t,a,b)

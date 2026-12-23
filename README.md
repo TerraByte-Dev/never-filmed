@@ -4,7 +4,7 @@
 
 An 18-second walk down a marble hall. There is no camera, no footage, no photo, no game engine and no AI image in it.
 
-It is 762 lines of code. Some of those lines are very long, about 90 KB in all. They make the stone, the light, the leaves, the hand holding the phone, the footsteps and the birds. Four seconds in, a footstep lands and the hall turns into the thing it is made of: the text on the walls is those same 762 lines, comments included.
+It is 762 lines of code. Some of those lines are very long, almost 100 KB in all. They make the stone, the light, the leaves, the hand holding the phone, the footsteps and the birds. Four seconds in, a footstep lands and the hall turns into the thing it is made of: the text on the walls is those same 762 lines, comments included.
 
 <p align="center"><img src="docs/assets/strip.jpg" width="860" alt="Six frames of the upright film: the stone hall, the garden, the green wave, the hall made of code, the stone coming back, the doorway that says TERRABYTE."></p>
 
@@ -30,7 +30,7 @@ Stop it whenever you like. Finished frames are kept, and the next run picks up w
 | `skin.py` | The marble, the cracked plaster, the gold paint and the carved letters. |
 | `walk.cpp` | The light. It bounces sunlight around the hall, then follows it back into the camera. |
 | `step.py` | The person holding the phone: 36 steps, a little sway, three glances. |
-| `sound.py` | The footsteps, the echo, the birds and the wind. No recordings. |
+| `sound.py` | Every sound: footsteps, echoes, birds, a bell, and the blow that stops time. No recordings. |
 | `film.py` | The phone. Exposure, glare, grain and the words on screen. |
 
 ## Things to look for
@@ -39,6 +39,7 @@ Stop it whenever you like. Finished frames are kept, and the next run picks up w
 - One arch has a note for people who pause, about eight seconds in.
 - The left wall really is one line of code. It's in `hall.py`, and it says so.
 - There is no cut. The last step lands where the first one started.
+- Turn the sound up. While time is stopped, thirteen footsteps have no echo. When it starts again, they all come back at once.
 
 ## Build another walk
 
