@@ -8,6 +8,8 @@ Walks through places where there was never a camera. There is no footage, no pho
 |---|---|---|
 | [The hall](#the-hall) | 762 | 18 seconds, loops |
 | [The hidden temple](#the-hidden-temple) | 867 | 18 seconds, loops |
+| [The gym](#the-gym) | 1,068 | 18 seconds, loops |
+| [The chapel](#the-chapel) | 922 | 18 seconds, loops |
 
 ## The hall
 
@@ -40,20 +42,49 @@ I looked at photos of the real room to get its shapes and colors right. None of 
 - The words over the throne are the real ones. They mean: hear, see, be silent.
 - Pause it at 16 seconds.
 
+## The gym
+
+The same hotel has a second Masonic temple, an Egyptian one. Today it is the hotel's gym. Some of the old door frames and part of the ceiling are still there, and there may be more behind the panels.
+
+This is my version of it, in 1,068 lines. A loaded bar goes up and down in an empty gym. Look in the mirror to see who is lifting it.
+
+The mirror, the hall behind it, the statue and the scale are all made up.
+
+<p align="center"><img src="docs/assets/gym-strip.jpg" width="860" alt="Six frames of the upright film: a bar in an empty gym with a jackal-headed man in the mirror, the mirror opening, a hall lit by fires, a statue holding a scale with a feather and gym plates, the blow, the ceiling made of code."></p>
+
+- You are not in the mirror.
+- The scale has five of the gym's 45 lb plates on one side and a feather on the other. The feather wins.
+- Nothing you hear was recorded. The breathing isn't yours.
+- Pause it at 14 seconds.
+
+## The chapel
+
+Rosslyn Chapel in Scotland was founded in 1446. It is covered in carvings, and visitors can't take photos or video inside. So this is 922 lines instead.
+
+It starts at the door, in the evening. The sign falls off. (The sign is my joke, not theirs.) Inside, the stone carves itself, and a mallet that nobody is holding goes to work on the last pillar.
+
+<p align="center"><img src="docs/assets/rosslyn-strip.jpg" width="860" alt="Six frames of the upright film: the chapel door with a sign, the nave at dawn, a floating mallet carving a sunlit pillar, the same mallet right in front of the camera, the ceiling made of code, carved cubes glowing gold."></p>
+
+- The chapel tells an old story about that pillar: an apprentice carved it while the master was away, and the master killed him with a mallet out of jealousy. Asked if it's true, the chapel says probably not.
+- The ceiling has the same five patterns as the real one, in the same order.
+- 213 carved cubes hang in the real chapel, and 213 hang here. Some people believe they are written music. Nobody has proven it. Here they play Auld Lang Syne.
+- Pause it at 11.5 seconds. Then duck.
+
 ## Make them yourself
 
 Tested on Ubuntu 24.04 with four cores and 16 GB of memory. It runs on the processor, so you don't need a graphics card.
 
 ```bash
-sudo apt install g++ libembree-dev ffmpeg python3-venv fonts-cardo fonts-jetbrains-mono fonts-inter
+sudo apt install g++ libembree-dev ffmpeg python3-venv fonts-cardo fonts-jetbrains-mono fonts-inter fonts-noto-core
 python3 -m venv venv && . venv/bin/activate && pip install -r requirements.txt
 
-./make.sh                 # the hall, rough version, about five minutes
-./make.sh final           # the hall, 1080 x 1920, about two hours and 10 GB of disk
-
-./temple/make.sh          # the temple, rough version, about ten minutes
-./temple/make.sh final    # the temple, 1080 x 1920, about three hours and 10 GB of disk
+./make.sh            # the hall
+./temple/make.sh     # the hidden temple
+./gym/make.sh        # the gym
+./rosslyn/make.sh    # the chapel
 ```
+
+Each one makes a rough version in five to ten minutes. Add `final` for the real thing at 1080 x 1920. That takes two to three hours and 10 GB of disk per walk.
 
 Stop it whenever you like. Finished frames are kept, and the next run picks up where it left off.
 
@@ -61,18 +92,19 @@ Stop it whenever you like. Finished frames are kept, and the next run picks up w
 
 | File | Its job |
 |---|---|
-| `hall.py`, `temple.py` | The place. Every column, chair and paving stone, written as numbers. |
+| `hall.py`, `temple.py`, `gym.py`, `rosslyn.py` | The place. Every column, chair and paving stone, written as numbers. |
+| `shape.py`, `jackal.py`, `carve.py` | Tools for the harder things: bodies, arches, flowers, and a vine that climbs. |
 | `skin.py` | The marble, the wood, the gold, the carpet and the carved letters. |
-| `walk.cpp`, `lodge.cpp` | The light. It bounces around the room, then the program follows it back into the camera. |
+| `walk.cpp`, `lodge.cpp`, `gym.cpp`, `rosslyn.cpp`, `light.hpp` | The light. It bounces around the room, then the program follows it back into the camera. |
 | `step.py` | The person holding the phone: the steps, a little sway, where they look. |
-| `sound.py` | Every sound: footsteps, echoes, a bell, an organ, and the blow that stops time. No recordings. |
+| `sound.py` | Every sound: footsteps, echoes, a bell, an organ, fires, falling plates, and the blow that stops time. No recordings. |
 | `film.py` | The phone. Exposure, glare and grain. |
 
-The hall is in `src`, the temple is in `temple/src`. They don't share files, because each film has its own code on its walls.
+The hall is in `src`. The others are in `temple/src`, `gym/src` and `rosslyn/src`. They don't share files, because each film has its own code on its walls.
 
 ## Build another walk
 
-The shape of a place is in `hall.py` or `temple.py`, its surfaces are painted in `skin.py`, and `surf()` in the C++ file decides what goes where. Change those three for a subway station, a lighthouse or your grandmother's kitchen. The light, the footsteps and the phone can stay as they are. If you make one, open an issue with a link. I want to see it.
+The shape of a place is in the file that carries its name, like `hall.py`, its surfaces are painted in `skin.py`, and `surf()` in the C++ file decides what goes where. Change those three for a subway station, a lighthouse or your grandmother's kitchen. The light, the footsteps and the phone can stay as they are. If you make one, open an issue with a link. I want to see it.
 
 If you want more of these, a star tells me to keep going.
 
@@ -80,6 +112,6 @@ Building your own walk? [Come show me in the Discord](https://discord.gg/MXBYHMp
 
 ## Credits
 
-Built by T8 at TerraByte Solutions with Claude. Rays are traced with [Embree](https://github.com/RenderKit/embree) (Apache 2.0). Coastlines on the bronze globe are from [Natural Earth](https://www.naturalearthdata.com) (public domain). Letters are set in Cardo, JetBrains Mono and Inter (all SIL Open Font License).
+Built by T8 at TerraByte Solutions with Claude. Rays are traced with [Embree](https://github.com/RenderKit/embree) (Apache 2.0). Coastlines on the bronze globe are from [Natural Earth](https://www.naturalearthdata.com) (public domain). Letters are set in Cardo, JetBrains Mono, Inter and Noto Sans Egyptian Hieroglyphs (all SIL Open Font License), and in DejaVu Sans.
 
 MIT license.

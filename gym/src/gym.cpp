@@ -1,0 +1,99 @@
+// gym.cpp: a hotel gym, a mirror that sees more than you do, and the hall behind it. What everything is made of, and when it happens.
+#define NG 6
+#define FUSSY .0125f
+#define GLASSY GLASS
+enum{RUBBER,OAK,WALL,STEEL,PLATE,IRON,GLASS,GLOW,SIGN,PAD,HEXD,BLACK,SAND,FRIEZE,SHAFT,SKY,GOLD,JET,COLLAR,WIG,SLAB,BRONZE,PLUME};
+enum{STILL,LIT,PANE_,BAR,ARM1,FORE1,ARM2,FORE2,HEAD,TRUNK,BEAM,ARM3,FORE3,ARM4,FORE4,SKULL,IRONS,FEATHER};   // the pieces that move, in the order gym.py makes them
+#include "light.hpp"
+// ---- when it happens. A beat is half a second
+const float DROP=1.34f, HIT=2.f, HOLE=2.30f, DARK=4.f, SUNRISE=7.f, SINK=10.75f, WAKE=10.f, BLOW=12.f, AGAIN=17.25f, ON[NG]={AGAIN,4.5f,5.f,5.5f,6.f,SUNRISE}, OFF[NG]={DARK,16.5f,16.25f,16.f,15.5f,15.f};
+const float YB=-1.55f, K1=1.15f, K2=2.2f, YC=13.2f, ZB=.30f, PR=.228f; const V3 SH={.215f,.065f,1.47f}; const float L1=.30f,L2=.32f,HX=.36f,TOP=2.045f,LOW=1.48f,ARMX=1.55f;   // the lifter: shoulder, bones, grip
+const V3 KB={0,YB,.0f}, KM={0,0,.30f}, KF={ARMX,YC+.085f*K2,.27f};
+static inline float around(float t){ t=fr(t/18)*18; return t>9?t-18:t; }             // the last second belongs to the first
+float bar_z(float t){ float u=around(t); if(t>4.5f&&t<16.8f) return PR; if(u<DROP){ float c=u<-1?1:fr(u+1); float k=u>=1?1:c<.5f?1-smooth(0,.5f,c):smooth(.5f,1.f,c); return K1*mix(LOW,TOP,k); }
+  float x=u-DROP,z=K1*TOP-.5f*9.81f*x*x*1.0f; if(u<HIT) return std::max(PR,z); x=u-HIT; const float b[3][2]={{0,.30f},{.30f,.15f},{.45f,.07f}}; for(auto&q:b){ float y=(x-q[0])/q[1]; if(y>=0&&y<1) return PR+4*y*(1-y)*9.81f*q[1]*q[1]/8; } return PR; }
+float bar_tilt(float t){ float u=around(t); if(t>4.5f&&t<16.8f) return 0; float x=u-HIT; return u<DROP?.006f*sinf(u*2*PI):x<0?.05f*sst(DROP,HIT,u):.05f*expf(-x*9)*cosf(x*30); }
+float tilt(float t){ t=fr(t/18)*18; float x=cl((t-SINK)/(BLOW-SINK)); return .235f-.47f*powf(x,2.6f)+(t<SINK?.006f*sinf(t*2.1f):0); }   // the balance: iron down, then the feather
+struct Bend{ float a,b; }; Bend reach_for(float x,float z){ x-=SH.x; z-=SH.z; float d=cl(sqrtf(x*x+z*z),.03f,(L1+L2)*.9995f),f=atan2f(z,x),k=acosf(cl((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1)),a=f-k; return {a,atan2f(d*sinf(f)-L1*sinf(a),d*cosf(f)-L1*cosf(a))-PI/2}; }   // two bones, one elbow
+Move arm(int s,bool fore,Bend q,V3 o,float k,bool back){        // built with the upper arm pointing sideways and the forearm up
+  V3 j={s*SH.x*k,SH.y*k,SH.z*k},e={s*(SH.x+L1)*k,SH.y*k,SH.z*k}; if(back){ j.x*=-1;j.y*=-1;e.x*=-1;e.y*=-1; } float g=back?-s:s; j=j+o; e=e+o; Move m=turn(j,1,g*q.a); if(!fore) return m; return slide(to(m,e)-e)*turn(e,1,g*q.b); }
+Move motion(int p,float t){
+  if(p==BAR){ V3 c={0,YB,K1*1.79f}; return slide({0,0,bar_z(t)-c.z})*turn(c,1,bar_tilt(t)); }
+  if(p>=ARM1&&p<=FORE2){ float u=around(t),hx=HX,hz=bar_z(t)/K1; if(u>DROP){ float k=smooth(DROP+.10f,HIT+.15f,u); hx=mix(HX,.445f,k); hz=mix(TOP,1.748f,k); } int s=p<=FORE1?1:-1; return arm(s,(p-ARM1)&1,reach_for(hx,hz),{0,YB+.085f*K1,0},K1,true); }
+  if(p==HEAD){ float u=around(t); V3 c={0,YB+.085f*K1+.02f,K1*1.60f}; return turn(c,0,-.02f-.13f*smooth(HIT-.15f,HIT+.10f,u)); }
+  float a=tilt(t); V3 c={0,YC+.085f*K2,ZB+K2*1.975f};
+  if(p==BEAM) return turn(c,1,a);
+  if(p>=ARM3&&p<=FORE4){ int s=p<=FORE3?1:-1; return arm(s,(p-ARM3)&1,reach_for(HX*cosf(a),1.975f+s*HX*sinf(a)),{0,YC,ZB},K2,false); }
+  if(p==SKULL){ float x=smooth(11.1f,11.95f,fr(t/18)*18); return turn({0,YC-.02f,ZB+K2*1.60f},0,.30f*x); }
+  if(p==IRONS||p==FEATHER){ float s=p==IRONS?-1:1; return slide({s*ARMX*(cosf(a)-1),0,s*ARMX*sinf(a)}); }
+  return slide({0,0,0}); }
+// ---- fire: noise that rises, and is hot where it is thick
+struct Flame{ V3 b; float r,h; int g; }; std::vector<Flame> FL; std::vector<float> VOL; float FLARE[NG]; 
+float fog(float x,float y,float z){ const int n=32; auto at=[&](int i,int j,int k){ return VOL[(md(i,n)*n+md(j,n))*n+md(k,n)]; }; int i=(int)floorf(x),j=(int)floorf(y),k=(int)floorf(z); x-=i;y-=j;z-=k; x=x*x*(3-2*x);y=y*y*(3-2*y);z=z*z*(3-2*z); return mix(mix(mix(at(i,j,k),at(i+1,j,k),x),mix(at(i,j+1,k),at(i+1,j+1,k),x),y),mix(mix(at(i,j,k+1),at(i+1,j,k+1),x),mix(at(i,j+1,k+1),at(i+1,j+1,k+1),x),y),z); }
+float burn(const Flame&f,V3 p,float t){ float s=(p.z-f.b.z)/f.h; if(s<0||s>1.2f) return 0; float k=f.b.x*7.3f+f.b.y*3.1f,z=p.z/f.r,sw=s*s*.9f; float x=(p.x-f.b.x)/f.r+(fog(k,z*.5f-t*3.4f,1.5f)-.5f)*2*sw,y=(p.y-f.b.y)/f.r+(fog(k+9,z*.5f-t*3.4f,7.5f)-.5f)*2*sw; float r=sqrtf(x*x+y*y); if(r>1.3f) return 0;
+  float n=.60f*fog(x*1.7f+k,y*1.7f,z*1.05f-t*6.6f)+.40f*fog(x*3.9f,y*3.9f+k,z*2.3f-t*11.f); float w=(.30f+.70f*sst(0,.16f,s))*powf(std::max(0.f,1-s*.84f),.62f); return sst(.0f,.50f,w*(.42f+1.15f*n)-r*.88f-.10f-.42f*s*(1-n)); }
+V3 ember(float h,float s){ return (mix(V3{1.f,.115f,.010f},V3{1.f,.40f,.085f},sst(.05f,.75f,h))*(h*1.0f)+V3{.55f,.50f,.24f}*(h*h*h*(1.1f-.7f*s)))*WB; }
+V3 air(V3 o,V3 d,float T,float t,Rng&R,int depth){                          // what glows between here and there
+  V3 L=v3(0); if(t<4.4f||t>17) return L; float tf=std::min(t,BLOW); for(auto&f:FL){ float g=FLARE[f.g]; if(g<=0) continue; float R0=f.r*1.35f,ox=o.x-f.b.x,oy=o.y-f.b.y,a=d.x*d.x+d.y*d.y,b=ox*d.x+oy*d.y,c=ox*ox+oy*oy-R0*R0,q=b*b-a*c; if(q<=0||a<1e-7f) continue; q=sqrtf(q); float t0=std::max(0.f,(-b-q)/a),t1=std::min(T,(-b+q)/a); if(fabsf(d.z)>1e-5f){ float u=(f.b.z-o.z)/d.z,v=(f.b.z+f.h*1.2f-o.z)/d.z; if(u>v)std::swap(u,v); t0=std::max(t0,u);t1=std::min(t1,v); } else if(o.z<f.b.z||o.z>f.b.z+f.h*1.2f) continue; if(t1<=t0) continue;
+    float cw=0; if(t>BLOW) cw=sst(1.0f,1.7f,(1.6f*(t-BLOW)+4.2f*pw(t-BLOW,2))-len(f.b-KF)+1.4f); int n=depth?7:18; float st=(t1-t0)/n; 
+    if(cw<1){ float j=R(); V3 s=v3(0); for(int i=0;i<n;i++){ V3 p=o+d*(t0+(i+j)*st); float h=burn(f,p,tf); if(h>0) s=s+ember(h,(p.z-f.b.z)/f.h); } L=L+s*(st/f.r*2.3f*g*(1-cw)); }
+    if(cw>0){ V3 c=f.b+V3{0,0,f.h*.5f}-o; float dist=dot(c,d)/dot(d,d); V3 rt=norm(cross({c.x,c.y,0},{0,0,1})); V3 hp=o+d*(dot(c,norm({c.x,c.y,0}))/std::max(.05f,dot(d,norm({c.x,c.y,0})))); if(dot(hp-o,d)<T+.4f&&dist>0){ float ch=f.r*.20f,wd=ch*.5556f,U=dot(hp-f.b,rt)/wd,V=(f.b.z+f.h*1.2f-hp.z)/ch; int cx=(int)floorf(U),cy=(int)floorf(V); V3 m=f.b+rt*((cx+.5f)*wd)+V3{0,0,f.h*1.2f-(cy+.5f)*ch}; float h=0; V3 w=norm({c.x,c.y,0}); for(int i=-4;i<=4;i++) h+=burn(f,m+w*(i*f.r*.24f),tf)/4.2f; if(h>.03f){ const char*ramp=".,:;=+*%#@"; int k=std::min(9,(int)(h*10)); float fp=len(hp-o)*.0008f; L=L+ember(cl(h),(m.z-f.b.z)/f.h)*(glyph(ramp[k]-32,U-cx,V-cy,fine(fp,ch))*cw*g*(1.5f+2.f*cl(h))); } } } }
+  return L; }
+void lamps(float t){ t=fr(t/18)*18; const float on=1/30.f; if(FL.empty()){ for(auto&q:LA) if(q.up==2) FL.push_back({q.c-V3{0,0,q.r*2.4f},q.r*1.45f,q.r*7.2f,(int)q.g}); VOL.resize(32768); for(int i=0;i<32768;i++) VOL[i]=h01(i,71,3); }
+  { float x=t-AGAIN,y=t-HIT; WT[0]=t<DARK-on?(y<0?1.f:y<.06f?.22f:y<.11f?1.1f:y<.16f?.35f:y<.24f?1.05f:1.f):t<8?expf(-(t-DARK+on)/.028f):x<0?0:x<.06f?.8f:x<.15f?.03f:x<.21f?.95f:x<.30f?.10f:1; }
+  float tf=std::min(t,BLOW); for(int g=1;g<NG;g++){ float x=t-ON[g]+on,y=t-OFF[g]+on; float k=x<=0?0:g==5?(1-expf(-x/.05f))*(1+.8f*expf(-x/.25f)):(1-expf(-x/.045f))*(1+1.3f*expf(-x/.16f)); if(y>0) k*=expf(-y/(g==5?.035f:.06f)); FLARE[g]=k; WT[g]=k*(g==5?1.f:.86f+.30f*(fog(tf*7.f,g*5.3f,.5f)-.35f)); }
+  LIFE=t+on<16.5f?1:expf(-(t+on-16.5f)/.09f); }
+float eyes(float t,bool big){ t=fr(t/18)*18; if(!big){ float u=around(t); return (.55f+3.2f*(u>HIT?expf(-(u-HIT)/.5f):0))*(t>16?sst(17.12f,17.20f,t):1); } float x=t-WAKE,y=t-BLOW; return ((x<0?0:.55f*(1-expf(-x/.2f)))+(y>0?2.6f*expf(-y/.7f)+.8f:0))*(1-sst(16.94f,17.02f,t)); }      // he blinks, and he is small again
+V3 shine(const At&a,float t){ int g=a.m->img; V3 L=V3{a.m->su,a.m->sv,a.m->ju}*WB; if(g==6||g==7) return L*eyes(t,g==7); if(g==5){ float r=len(V3{a.q.x,0,a.q.z-(ZB+K2*1.74f)})/1.15f; V4 n=samp(TX[0],a.q.x*.5f,a.q.z*.5f,1); L=L*(.62f+.5f*sst(.2f,1.f,r)+.10f*n.x); } return L*WT[g>5?0:g]; }
+// ---- what each surface is made of
+bool metal(int m){ return m==GOLD||m==BRONZE||m==COLLAR||m==STEEL||m==GLOW; }
+bool calm(int m){ return m==WALL||m==BLACK||m==SIGN; }
+bool reaches(int g,V3 p){ return g==0||p.y>.02f; }
+uint32_t sees(int k,V3 p){ return SOLID|PT[k].own|(p.y<0?PANE:0); }
+V3 paint(int m){ switch(m){ case RUBBER:return{.030f,.031f,.033f}; case OAK:return{.30f,.19f,.10f}; case WALL:case SIGN:return{.058f,.061f,.068f}; case STEEL:return{.35f,.35f,.36f}; case PLATE:case HEXD:case PAD:case IRON:return{.03f,.03f,.03f}; case BLACK:return{.03f,.03f,.032f}; case GLASS:case GLOW:return{0,0,0}; case SAND:return{.46f,.345f,.21f}; case FRIEZE:return{.42f,.32f,.20f}; case SHAFT:return{.42f,.31f,.19f}; case SKY:return{.05f,.065f,.13f}; case GOLD:return{.62f,.42f,.17f}; case JET:return{.018f,.018f,.019f}; case COLLAR:return{.25f,.2f,.15f}; case WIG:return{.2f,.17f,.12f}; case SLAB:return{.045f,.042f,.040f}; case BRONZE:return{.12f,.08f,.045f}; case PLUME:return{.75f,.70f,.60f}; default:return{.2f,.2f,.2f}; } }
+Surf surf(const At&a,float fp,bool full){                                    // fp: how wide one pixel is on this surface, in metres
+  Surf s; s.n=a.n; s.f0=v3(.04f); s.rough=.8f; s.mirror=0; s.cap=2.6f; s.keep=false; const Mesh&m=*a.m; float u=a.uv[0],v=a.uv[1]; V3 p=a.q; auto lod=[&](float per,int n){ return log2f(std::max(fp/sqrtf(a.cosv)*n/per,1e-3f))-.6f; };
+  V4 nz=samp(TX[0],p.x/7.2f+p.z/7.2f*.7f+m.su*.13f,p.y/7.2f+p.z/7.2f*.3f+m.sv*.13f,lod(7.2f,1024)); float dirt=1-sst(.25f,.92f,a.l.ao);
+  auto joint=[&](float ju,float jv,float w0,int&id){ float j=0; for(int k=0;k<2;k++){ float J=k?jv:ju; if(J<=0)continue; float off=k==0&&jv>0?.5f*((int)floorf(v/jv+.5f)&1):0,q=a.uv[k]/J+.5f+off,f=fr(q),e=std::min(f,1-f)*J,w=std::max(w0,fp*.6f); j=std::max(j,(1-sst(w*.4f,w*1.6f,e))*cl(w0/w+.10f)); id=id*31+(int)floorf(q)+7000; } return j; };
+  switch(a.mat){
+  case RUBBER:{ s.c=v3(.020f)*(1+.12f*nz.w+.10f*nz.x); for(int k=0;k<2;k++){ float g=k?.017f:.0105f; float X=p.x/g,Y=p.y/g; int i=(int)floorf(X),j=(int)floorf(Y); float h=h01(i,j,40+k); if(h<.08f){ float r=.22f+.25f*h01(i,j,42+k),d=hypotf(X-i-.5f,Y-j-.5f),w=std::max(.08f,fp/g*.8f); float q=(1-sst(r-w,r+w,d))*cl(g*.6f/fp); s.c=mix(s.c,h<.022f?V3{.014f,.125f,.055f}:v3(.05f+.06f*h01(i,j,44)),q); } } float j=0; for(float q:{fr(p.x+.5f),fr(p.y+.05f)}){ float e=std::min(q,1-q),w=std::max(.0016f,fp*.6f); j=std::max(j,(1-sst(w*.4f,w*1.6f,e))*cl(.0016f/w+.1f)); } s.c=s.c*(1-.75f*j); if(full) s.n=norm(a.n+V3{nz.w,nz.z,0}*.012f); s.f0=v3(.038f); s.rough=.42f+.10f*cl(nz.y*.4f+.5f); s.mirror=1; s.keep=true; break; }
+  case OAK:{ int id=(int)floorf(p.x/.118f)+300; float f=fr(p.x/.118f),e=std::min(f,1-f)*.118f; V4 c=samp(TX[2],p.x/2+h01(id,1)*3,p.y/2+h01(id,2)*3,lod(2,2048)); s.c=V3{c.x*2.0f,c.y*1.95f,c.z*1.75f}*(.84f+.32f*h01(id,3)); float jw=std::max(.0012f,fp*.6f); s.c=s.c*(1-.75f*(1-sst(jw*.4f,jw*1.6f,e))*cl(.002f/jw+.2f)); float ch=sst(.55f,1.8f,nz.y+.7f*nz.w)*sst(1.0f,.2f,len(V3{p.x*.8f,p.y-YB,0})); s.c=mix(s.c,v3(.62f),ch*.45f); s.rough=.20f+.35f*ch; s.mirror=1; s.keep=true; break; }
+  case WALL: case SIGN:{ V4 c=samp(TX[9],(u+m.su)/1.5f,(v+m.sv)/1.5f,lod(1.5f,1024)); s.c=(m.img==1?V3{.45f,.45f,.44f}:V3{.040f,.043f,.049f})*(1+.05f*c.z+.03f*nz.x)*mix(1.f,.7f,dirt); if(full) s.n=bump(a,c.x,c.y,.10f); s.rough=.55f; if(a.mat==SIGN){ const Tex&t=TX[7]; V4 g=samp(t,cl(u/3.8f),cl(v/.653f),std::max(0.f,log2f(fp*t.w/3.8f)-.5f)); s.c=mix(s.c,V3{.80f,.82f,.82f},g.w); s.c=mix(s.c,V3{.02f,.62f,.27f},g.x); } break; }
+  case STEEL:{ s.c=v3(.016f); s.f0={.60f,.60f,.61f}; s.rough=.15f+.06f*cl(nz.x*.5f+.5f); if(m.img==1){ float k=sinf(u*2100)*sinf(v*2100)*cl(.0012f/fp); if(full) s.n=norm(a.n+a.tu*(k*.35f)+a.tv*(k*.25f)); s.rough=.30f; float ch=sst(-.2f,1.2f,nz.w+nz.y); s.c=mix(s.c,v3(.45f),ch*.35f); } s.mirror=3; break; }
+  case PLATE:{ s.c=v3(.017f)*(1+.2f*nz.x); s.rough=.40f; s.mirror=1; if(m.img==1){ const Tex&t=TX[8]; float R=.225f; V4 g=samp(t,u/(2*R)+.5f,v/(2*R)+.5f,std::max(0.f,log2f(fp*t.w/(2*R))-.5f)); if(full) s.n=bump(a,g.y,g.z,.9f); s.c=mix(s.c,m.sv>.5f?V3{.62f,.63f,.62f}:V3{.02f,.50f,.22f},g.w); } break; }
+  case HEXD: s.c=v3(.020f)*(1+.2f*nz.x); s.rough=.45f; s.mirror=1; if(m.img==1){ s.c={.02f,.45f,.20f}; } break;
+  case IRON: s.c=v3(.018f); s.rough=.33f; s.f0=v3(.05f); s.mirror=1; break;
+  case PAD:{ V4 b=samp(TX[0],(u+m.su)/.35f,(v+m.sv)/.35f,lod(.35f,1024)); s.c=v3(.022f); if(full) s.n=bump(a,b.w,b.z,.05f*cl(.0025f/fp)); s.rough=.38f; s.mirror=1; break; }
+  case BLACK: s.c=v3(.022f)*(1+.2f*nz.x); s.rough=.7f; break;
+  case SAND:{ V4 c=samp(TX[1],(u+m.su)/2.4f,(v+m.sv)/2.4f,lod(2.4f,2048)); int id=(int)(m.su*991); float j=joint(m.ju,m.jv,.0035f,id); s.c=rgb(c)*(.88f+.24f*h01(id,7))*mix(1.f,.55f,dirt); s.c=mix(s.c,s.c*.30f,j); if(full){ V4 b=samp(TX[0],(u+m.su)/.8f,(v+m.sv)/.8f,lod(.8f,1024)); s.n=norm(bump(a,b.w,b.z,.055f)); } s.rough=.85f; s.f0=v3(.03f); break; }
+  case FRIEZE: case SHAFT:{ int k=a.mat==FRIEZE?3:5; const Tex&t=TX[k]; float w=k==3?6.f:3.456f,hh=k==3?3.6f:4.2f; float l=std::max(0.f,log2f(fp/sqrtf(a.cosv)*t.w/w)-.6f); V4 g=samp(t,u/w,v/hh,l),c=samp(TX[k+1],u/w,v/hh,l); s.c=rgb(c)*(1+.06f*nz.x)*mix(1.f,.5f,dirt); if(full) s.n=norm(a.n-(a.tu*g.y+a.tv*g.z)*.9f); s.rough=.75f; if(c.w>.5f){ s.f0={.85f,.60f,.27f}; s.rough=.38f; s.c=s.c*.35f; s.mirror=3; } break; }
+  case SKY:{ s.c=mix(V3{.016f,.030f,.105f},V3{.030f,.060f,.165f},cl(.5f+.25f*nz.x+.15f*nz.z))*mix(1.f,.7f,dirt); float g=0; const float C=.42f; int j=(int)floorf(p.y/C); float X=p.x/C+.5f*(j&1); int i=(int)floorf(X); float x=(X-i-.5f)*C,y=(fr(p.y/C)-.5f)*C,r=hypotf(x,y),th=atan2f(x,y)+(h01(i+90,j+90,3)-.5f)*.5f; float q=fr(th/(2*PI)*5+.5f)-.5f,ang=fabsf(q)*2*PI/5; float R0=.150f,arm=r*cosf(ang),wd=r*sinf(ang); float e=(.030f*(1-arm/R0)+.004f)-wd; if(arm>0&&arm<R0) g=sst(-fp*.6f-.0008f,fp*.6f+.0008f,e); g=std::max(g,1-sst(.026f-fp*.6f,.026f+fp*.6f,r)); g*=sst(-1.6f,-.5f,nz.w+nz.y); s.c=mix(s.c,V3{.34f,.21f,.065f},g*.92f); s.f0=mix(s.f0,V3{.90f,.63f,.28f},g*.75f); s.rough=mix(.85f,.42f,g); s.mirror=g>.4f?2:0; break; }
+  case GOLD: gold:{ float w=sst(-.8f,1.8f,nz.y+.6f*nz.x+1.6f*dirt); s.c=mix(V3{.20f,.115f,.034f},V3{.085f,.050f,.018f},w); s.f0=mix(V3{.98f,.70f,.31f},V3{.60f,.39f,.15f},w); s.rough=.24f+.12f*w; if(full){ V4 b=samp(TX[0],u/.23f,v/.23f,lod(.23f,1024)); s.n=bump(a,b.w,b.z,.03f*cl(.002f/fp)); } if(m.img==2){ float k=sst(.0f,.7f,fabsf(sinf(u/.17f*36*.5f))); s.c=s.c*(.55f+.45f*k); } s.mirror=4; break; }
+  case JET:{ V4 b=samp(TX[0],(u+m.su)/.6f,(v+m.sv)/.6f,lod(.6f,1024)); s.c=v3(.0085f)*(1+.35f*b.w); float f=sst(2.1f,2.9f,b.w+.4f*b.z); s.c=mix(s.c,V3{.30f,.22f,.10f},f*.5f*cl(.004f/fp)); s.f0=v3(.050f); s.rough=.13f+.05f*cl(nz.y*.4f+.5f); s.cap=1.9f; s.mirror=2; break; }
+  case COLLAR:{ float r=(v-.088f)/.134f*8.f; int k=(int)floorf(cl(r,0,7.99f)); float f=r-k,e=std::min(f,1-f); const V3 C[8]={{0,0,0},{.020f,.045f,.21f},{0,0,0},{.035f,.27f,.24f},{0,0,0},{.29f,.045f,.020f},{.020f,.045f,.21f},{0,0,0}}; float bead=fr(u/.16f*(14+3*k)/(2*PI)*3); bool g=C[k].z==0||e<.10f||(k&1&&fabsf(bead-.5f)>.42f); if(g) goto gold; s.c=C[k]; s.f0=v3(.05f); s.rough=.16f; s.mirror=1; break; }
+  case WIG:{ float f=fr(v/.021f); if(f<.5f) goto gold; s.c=V3{.012f,.030f,.135f}; s.f0=v3(.05f); s.rough=.18f; s.mirror=1; break; }
+  case SLAB:{ V4 c=samp(TX[0],p.x/1.7f+m.su,p.y/1.7f+m.sv,lod(1.7f,1024)); float X=p.x/1.1f+.5f,Y=p.y/1.1f; int i=(int)floorf(X),j=(int)floorf(Y); float fx=fr(X),fy=fr(Y),e=std::min(std::min(fx,1-fx),std::min(fy,1-fy))*1.1f,w=std::max(.0018f,fp*.6f),jt=(1-sst(w*.4f,w*1.6f,e))*cl(.0018f/w+.12f); s.c=mix(V3{.020f,.019f,.019f},V3{.050f,.043f,.036f},cl(.45f+.22f*c.x+.12f*c.z))*(.85f+.3f*h01(i+50,j+50,3)); s.c=mix(s.c,V3{.012f,.010f,.008f},jt); V3 tl={(h01(i+50,j+50,8)-.5f)*.005f,(h01(i+50,j+50,9)-.5f)*.005f,0}; float wear=sst(-.6f,1.6f,nz.x+.5f*nz.y); s.n=norm(a.n+tl+V3{c.w,c.z,0}*.0016f); s.rough=cl(.07f+.13f*wear+.3f*jt,.03f,.6f); s.f0=v3(.050f*(1-jt)); s.cap=6; s.mirror=1; s.keep=true; if(m.img==1&&a.n.y<-.7f){ const Tex&w=TX[10]; V4 g=samp(w,u/1.75f+.5f,1+v/.26f,std::max(0.f,log2f(fp*w.w/1.75f)-.5f)); s.c=mix(s.c,V3{.21f,.125f,.040f},g.w); s.f0=mix(s.f0,V3{.95f,.67f,.30f},g.w); s.rough=mix(s.rough,.30f,g.w); if(full) s.n=bump(a,g.y,g.z,.9f*cl(g.w+4*fabsf(g.y)+4*fabsf(g.z))); if(g.w>.3f){ s.mirror=2; s.keep=false; } } break; }
+  case BRONZE:{ float w=sst(-.5f,1.7f,nz.y*.7f+nz.x*.7f+2.2f*dirt); s.c=mix(V3{.028f,.018f,.010f},V3{.040f,.045f,.034f},w*.7f); s.f0=mix(V3{.52f,.34f,.17f},V3{.20f,.16f,.10f},w); s.rough=.28f+.2f*w; s.mirror=3; break; }
+  case PLUME: s.c=mix(V3{.86f,.80f,.67f},V3{.95f,.62f,.22f},m.img==1?1.f:.12f*cl(nz.x)); s.rough=.6f; break;
+  default: s.c=V3{.3f,.2f,.1f}; }
+  return s; }
+float shade_of(const At&a,float t){                                         // the shadow under the bar, and under the pans
+  if(a.part!=STILL||a.n.z<.7f) return 1; float k=1; auto ball=[&](V3 c,float r,float w){ V3 v=c-a.p; float d2=std::max(dot(v,v),r*r); k*=1-w*cl(std::max(0.f,dot(a.n,v))/sqrtf(d2)*2.0f*r*r/d2); };
+  if(a.p.y<0){ if(fabsf(a.p.y-YB)>1.6f) return 1; const Move&M=NOW[BAR]; for(int s=-1;s<=1;s+=2) for(int i=0;i<2;i++) ball(to(M,{s*(.80f+.10f*i),YB,K1*1.79f}),.17f,.75f); if(EYE&MIRRORED){ ball({-.106f,YB+.37f,.07f},.085f,.8f); ball({.106f,YB+.11f,.07f},.085f,.8f); ball({0,YB+.12f,1.f},.30f,.6f); } }
+  return k; }
+// ---- what the ring does to things it has passed
+static inline float widen(float t){ return t<0?-1.f:1.6f*t+4.2f*t*t+.9f*t*t*t*t*t; }
+State state(V3 p,int mat,float t){ State s={0,0,0,0,0}; t=fr(t/18)*18;
+  if(p.y<0){ float x=t-HIT; if(x<=0||x>2) return s; float d=len(p-KB),R=6.4f*(1-expf(-x*1.7f)),b=R-d,f=expf(-x*1.5f); s.edge=(expf(-fabsf(b)/.030f)+.16f*expf(-fabsf(b)/.24f))*f*1.1f; if(b>0){ s.code=sst(.12f,.50f,expf(-b/.55f)*f*1.9f); s.scr=1; } return s; }
+  float b=widen(t-BLOW)-len(p-KF); if(t<BLOW) return s; if(b>-2.f) s.edge=expf(-fabsf(b)/.055f)+.22f*expf(-fabsf(b)/.38f); if(b>0){ s.clay=sst(0,.10f,b); s.wire=sst(0,.15f,b); s.code=sst(1.2f,2.f,b); s.scr=1-sst(1.7f,4.2f,b); } return s; }
+const char*NOTE="/* you paused. one more rep. */";                          // up under the stars, for whoever stops the film
+bool words(const At&a,V3 seen,float fp,float t,float scr,V3&o){
+  if(a.mat==SKY){ const float C=.42f; int j=(int)floorf(a.q.y/C); float X=a.q.x/C+.5f*(j&1); int i=(int)floorf(X); float x=(X-i-.5f)*C/.135f+.5f,y=(fr(a.q.y/C)-.5f)*C/.243f+.62f; int g='*'-32; float h=.243f,I=.16f; V3 ink=INK[6]; if(j==25||j==26){ h=.26f; float w=h*.5556f; int n=(int)strlen(NOTE); x=a.q.x/w+n*.5f; int c=(int)floorf(x); x-=c; y=(a.q.y-26*C)/h+.5f; g=y<0||y>1||c<0||c>=n?0:NOTE[c]-32; I=.42f; } if(x<0||x>1||y<0||y>1) g=0; o=ink*(glyph(g,cl(x),cl(y),fine(fp,h,a.cosv))*I*LIFE)+PAGE; return true; }
+  return false; }
+// ---- the mirror
+static inline float hole(float t){ float x=t-HOLE; return t>8||x<=0?0:1.2f*x+4.2f*x*x; }
+int meet(At&a,V3&o,V3&d,float t,float far,V3&add,V3&thr){                    // 0: stop and look at it. 1: go on through. 2: go on somewhere else. 3: nothing there
+  if(a.mat!=GLASS) return 0; t=fr(t/18)*18; float R=hole(t); V3 v=a.p-KM; v.y=0; float r=len(v),b=R-r; V3 u=v*(1/std::max(r,1e-3f)); if(d.y<0) return t<DARK+.3f&&b>0?1:3;
+  float w=0; if(t>HIT&&t<4.4f){ w=sinf(b*24)*expf(-fabsf(b)*2.6f)*sst(HIT+.05f,HOLE+.1f,t); if(R>0){ add=add+GLOWC*(2.6f*expf(-fabsf(b)/.014f)+.40f*expf(-fabsf(b)/.10f)); float h=.062f,wd=h*.5556f,U=a.p.x/wd,V=(3-a.p.z)/h; int c=(int)floorf(U),q=(int)floorf(V); float on=sst(.42f,.0f,fabsf(b+.10f))*1.15f; if(h01(c+900,q+900,2)<on){ int g=1+(int)(h01(c+900,q+900,(uint32_t)(t*20)+9)*93); add=add+INK[4]*(glyph(g,U-c,V-q,fine(far*.0009f,h))*1.3f); } } }
+  if(b>0){ d=norm(d+u*(w*.22f)); o=a.p+d*1e-3f; return 2; }
+  V3 n=norm(V3{u.x*w*.06f,-1,u.z*w*.06f}); d=d-n*(2*dot(d,n)); if(d.y>-.004f) d=norm({d.x,-.004f,d.z}); o=a.p+V3{0,-1e-3f,0}; EYE|=MIRRORED; thr=thr*V3{.88f,.93f,.905f}; return 2; }      // one bit more, and he is there
