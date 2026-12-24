@@ -61,13 +61,13 @@ The mirror, the hall behind it, the statue and the scale are all made up.
 
 Rosslyn Chapel in Scotland was founded in 1446. It is covered in carvings, and visitors can't take photos or video inside. So this is 922 lines instead.
 
-It starts at the door, in the evening. The sign falls off. (The sign is my joke, not theirs.) Inside, the stone carves itself, and a mallet that nobody is holding goes to work on the last pillar.
+It starts at the door, at night. Half of the sign falls off. (The sign is my joke, not theirs.) Inside, the stone carves itself, and a mallet that nobody is holding goes to work on the last pillar.
 
-<p align="center"><img src="docs/assets/rosslyn-strip.jpg" width="860" alt="Six frames of the upright film: the chapel door with a sign, the nave at dawn, a floating mallet carving a sunlit pillar, the same mallet right in front of the camera, the ceiling made of code, carved cubes glowing gold."></p>
+<p align="center"><img src="docs/assets/rosslyn-strip.jpg" width="860" alt="Six frames of the upright film: the chapel door with a sign, the nave at dawn, a floating mallet carving a sunlit pillar, the same mallet right in front of the camera, the ceiling made of code, its letters glowing gold."></p>
 
 - The chapel tells an old story about that pillar: an apprentice carved it while the master was away, and the master killed him with a mallet out of jealousy. Asked if it's true, the chapel says probably not.
-- The ceiling has the same five patterns as the real one, in the same order.
-- 213 carved cubes hang in the real chapel, and 213 hang here. Some people believe they are written music. Nobody has proven it. Here they play Auld Lang Syne.
+- The ceiling goes from stars to lilies, roses, leaves and four-petalled flowers, in the same order as the real one.
+- 213 carved cubes hang in the real chapel, and 213 hang here. Some people believe they are written music. Nobody has proven it. Here it's the ceiling that plays: every flower turns into a letter, and the letters light up to Auld Lang Syne.
 - Pause it at 11.5 seconds. Then duck.
 
 ## Make them yourself
